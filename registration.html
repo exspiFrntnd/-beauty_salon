@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Регистрация - Beauty</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="beauty-container">
+        <ul id="dynamic-menu"></ul>
+      </nav>
+    </header>
+
+    <div class="container-auth">
+      <form class="beauty-reg-form" id="regForm">
+        <h3>Регистрация</h3>
+        <div
+          id="reg-error"
+          class="form-error-message"
+          style="display: none"
+        ></div>
+        <div class="mb-3">
+          <label class="form-label">Имя</label
+          ><input type="text" name="name" class="beauty-input" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Номер телефона</label
+          ><input
+            type="text"
+            name="phone"
+            class="beauty-input"
+            placeholder="+7 999 123-45-67"
+            required
+          />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Email</label
+          ><input type="email" name="email" class="beauty-input" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Пароль</label
+          ><input
+            type="password"
+            name="password"
+            class="beauty-input"
+            required
+          />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Повторите пароль</label
+          ><input
+            type="password"
+            name="password2"
+            class="beauty-input"
+            required
+          />
+        </div>
+        <button type="submit" class="beauty-btn">Зарегистрироваться</button>
+        <div class="auth-bottom-link">
+          <span class="small-text">Уже есть аккаунт?</span><br /><a
+            href="auth.html"
+            class="beauty-link"
+            >Войти</a
+          >
+        </div>
+      </form>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script>
+      document.getElementById("regForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = e.target.name.value.trim();
+        const phone = e.target.phone.value.trim();
+        const email = e.target.email.value.trim();
+        const pass = e.target.password.value;
+        const pass2 = e.target.password2.value;
+        if (pass !== pass2) {
+          showError("Пароли не совпадают");
+          return;
+        }
+        const users = getUsers();
+        if (users.find((u) => u.phone === phone || u.email === email)) {
+          showError("Пользователь с таким телефоном или email уже существует");
+          return;
+        }
+        const newId = parseInt(localStorage.getItem("beauty_next_user_id"));
+        const newUser = {
+          id: newId,
+          name,
+          phone,
+          email,
+          password: pass,
+          role: 0,
+        };
+        users.push(newUser);
+        saveUsers(users);
+        localStorage.setItem("beauty_next_user_id", (newId + 1).toString());
+        alert("Регистрация успешна! Теперь войдите.");
+        window.location.href = "auth.html";
+      });
+      function showError(msg) {
+        const errDiv = document.getElementById("reg-error");
+        errDiv.textContent = msg;
+        errDiv.style.display = "block";
+      }
+    </script>
+  </body>
+</html>

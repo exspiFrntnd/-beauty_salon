@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Запись - Beauty</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="beauty-container">
+        <ul id="dynamic-menu"></ul>
+      </nav>
+    </header>
+
+    <main class="beauty-section">
+      <div class="beauty-container">
+        <div class="section-heading">
+          <h1>Онлайн запись</h1>
+          <p class="small-text">Выберите услугу → дату → время</p>
+        </div>
+        <div id="message"></div>
+        <div id="step-form"></div>
+      </div>
+    </main>
+
+    <a href="appointment.html" class="online-booking-btn">Онлайн запись</a>
+    <footer class="beauty-footer">
+      <p>Салон красоты Beauty</p>
+    </footer>
+
+    <script src="js/common.js"></script>
+    <script>
+      let selectedServiceId = new URLSearchParams(location.search).get(
+        "service_id",
+      )
+        ? parseInt(new URLSearchParams(location.search).get("service_id"))
+        : 0;
+      let selectedDate = "";
+
+      function renderStep1() {
+        const services = getServices();
+        let html = `<div class="mb-3"><label class="form-label">1. Услуга</label><select id="serviceSelect" class="beauty-input"><option value="">-- Выберите --</option>`;
+        services.forEach((s) => {
+          html += `<option value="${s.id}" ${selectedServiceId === s.id ? "selected" : ""}>${escapeHtml(s.classification_name)} — ${escapeHtml(s.name)} (${s.price} руб.)</option>`;
+        });
+        html += `</select></div><div id="dateBlock"></div><div id="timeBlock"></div><div id="bookBtn"></div>`;
+        document.getElementById("step-form").innerHTML = html;
+        document
+          .getElementById("serviceSelect")
+          .addEventListener("change", (e) => {
+            selectedServiceId = parseInt(e.target.value);
+            window.history.replaceState(
+              {},
+              "",
+              `?service_id=${selectedServiceId}`,
+            );
+            renderStep2();
+          });
+        if (selectedServiceId) renderStep2();
+      }
+
+      function renderStep2() {
+        if (!selectedServiceId) return;
+        const dateSlots = getDateSlots();
+        const dateHtml = `<div class="mb-3"><label class="form-label">2. Дата</label><select id="dateSelect" class="beauty-input"><option value="">-- Выберите дату --</option>${dateSlots.map((d) => `<option value="${d.the_date}">${d.the_date}</option>`).join("")}</select></div>`;
+        document.getElementById("dateBlock").innerHTML = dateHtml;
+        document
+          .getElementById("dateSelect")
+          .addEventListener("change", (e) => {
+            selectedDate = e.target.value;
+            renderFreeTimes();
+          });
+      }
+
+      function getFreeTimeSlotsForDate(dateStr) {
+        const dateSlots = getDateSlots();
+        const timeSlots = getTimeSlots();
+        const appointments = getAppointments();
+        const dateSlotObj = dateSlots.find((d) => d.the_date === dateStr);
+        if (!dateSlotObj) return timeSlots;
+        const bookedIds = appointments
+          .filter((a) => a.date_slot_id === dateSlotObj.id)
+          .map((a) => a.time_slot_id);
+        return timeSlots.filter((t) => !bookedIds.includes(t.id));
+      }
+
+      function renderFreeTimes() {
+        const free = getFreeTimeSlotsForDate(selectedDate);
+        if (free.length === 0) {
+          document.getElementById("timeBlock").innerHTML =
+            "<p class='small-text'>Нет свободного времени на эту дату</p>";
+          return;
+        }
+        let timesHtml = `<div class="free-time-grid">`;
+        free.forEach((t) => {
+          timesHtml += `<div class="time-slot-card"><div>${t.time}</div><button class="beauty-btn-secondary book-time" data-timeid="${t.id}">Записаться</button></div>`;
+        });
+        timesHtml += `</div>`;
+        document.getElementById("timeBlock").innerHTML = timesHtml;
+        document
+          .querySelectorAll(".book-time")
+          .forEach((btn) =>
+            btn.addEventListener("click", (e) =>
+              bookAppointment(parseInt(btn.dataset.timeid)),
+            ),
+          );
+      }
+
+      function bookAppointment(timeId) {
+        const user = getCurrentUser();
+        if (!user) {
+          alert("Сначала войдите в систему");
+          window.location.href = "auth.html";
+          return;
+        }
+        const dateSlots = getDateSlots();
+        const dateSlotObj = dateSlots.find((d) => d.the_date === selectedDate);
+        if (!dateSlotObj) return;
+        let appointments = getAppointments();
+        const already = appointments.find(
+          (a) => a.date_slot_id === dateSlotObj.id && a.time_slot_id === timeId,
+        );
+        if (already) {
+          alert("Это время уже занято, выберите другое");
+          renderFreeTimes();
+          return;
+        }
+        const newId = parseInt(
+          localStorage.getItem("beauty_next_appointment_id"),
+        );
+        const newApp = {
+          id: newId,
+          client_id: user.id,
+          service_id: selectedServiceId,
+          date_slot_id: dateSlotObj.id,
+          time_slot_id: timeId,
+          comment: "",
+        };
+        appointments.push(newApp);
+        saveAppointments(appointments);
+        localStorage.setItem(
+          "beauty_next_appointment_id",
+          (newId + 1).toString(),
+        );
+        document.getElementById("message").innerHTML =
+          `<div class="form-success-message">Вы успешно записаны!</div>`;
+        setTimeout(
+          () => (window.location.href = "personal_cabinet.html"),
+          1500,
+        );
+      }
+
+      document.addEventListener("DOMContentLoaded", renderStep1);
+    </script>
+  </body>
+</html>

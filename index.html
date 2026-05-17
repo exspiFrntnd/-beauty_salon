@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Beauty - Главная</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="beauty-container">
+        <ul id="dynamic-menu"></ul>
+      </nav>
+    </header>
+
+    <main class="beauty-section">
+      <div class="beauty-container">
+        <div class="section-heading">
+          <h1>Beauty — салон красоты, где забота начинается с деталей</h1>
+          <p class="small-text">
+            Мы создаём комфортное пространство для ухода, отдыха и красоты.
+            Удобная онлайн-запись за пару минут.
+          </p>
+        </div>
+        <div class="about-grid">
+          <div class="about-card">
+            <h3>О нас</h3>
+            <p>
+              Качественный сервис, уютная атмосфера и современные бьюти-услуги.
+              Мы работаем для вашей уверенности.
+            </p>
+          </div>
+          <div class="about-card">
+            <h3>Почему выбирают нас</h3>
+            <ul class="beauty-list">
+              <li>Удобная онлайн запись</li>
+              <li>Актуальные свободные даты</li>
+              <li>Прозрачные цены</li>
+              <li>Индивидуальный подход</li>
+            </ul>
+          </div>
+        </div>
+        <div class="services-preview-section" style="margin-top: 2rem">
+          <div class="section-heading"><h2>Популярные услуги</h2></div>
+          <div class="services-grid" id="preview-classifications"></div>
+        </div>
+      </div>
+    </main>
+
+    <a href="appointment.html" class="online-booking-btn">Онлайн запись</a>
+
+    <footer class="beauty-footer">
+      <p>Салон красоты Beauty</p>
+      <p class="small-text">Телефон: +7 (999) 000-00-00 | beauty@example.ru</p>
+    </footer>
+
+    <script src="js/common.js"></script>
+    <script>
+      function renderPreview() {
+        const classifications = JSON.parse(
+          localStorage.getItem("beauty_classifications"),
+        ).slice(0, 4);
+        const container = document.getElementById("preview-classifications");
+        if (container) {
+          container.innerHTML = classifications
+            .map(
+              (c) => `
+                <div class="service-preview-card">
+                    <div><h3>${escapeHtml(c.name)}</h3><p class="small-text">Услуги и цены в разделе</p></div>
+                    <a href="service.html?class=${c.id}" class="beauty-btn-secondary" style="margin-top:1rem; display:inline-block;">Подробнее</a>
+                </div>
+            `,
+            )
+            .join("");
+        }
+      }
+      document.addEventListener("DOMContentLoaded", renderPreview);
+    </script>
+  </body>
+</html>

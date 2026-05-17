@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Личный кабинет - Beauty</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="beauty-container">
+        <ul id="dynamic-menu"></ul>
+      </nav>
+    </header>
+
+    <main class="beauty-section">
+      <div class="beauty-container container-auth">
+        <div id="cabinet-content"></div>
+      </div>
+    </main>
+
+    <a href="appointment.html" class="online-booking-btn">Онлайн запись</a>
+    <footer class="beauty-footer">
+      <p>Салон красоты Beauty</p>
+    </footer>
+
+    <script src="js/common.js"></script>
+    <script>
+      function renderCabinet() {
+        const user = getCurrentUser();
+        if (!user) {
+          window.location.href = "auth.html";
+          return;
+        }
+        const appointments = getAppointments().filter(
+          (a) => a.client_id === user.id,
+        );
+        const services = getServices();
+        const dateSlots = getDateSlots();
+        const timeSlots = getTimeSlots();
+
+        let appointmentsHtml = "";
+        if (appointments.length === 0) {
+          appointmentsHtml =
+            "<p class='small-text'>У вас пока нет записей.</p>";
+        } else {
+          appointmentsHtml = `<div class="appointments-list">`;
+          appointments.forEach((app) => {
+            const service = services.find((s) => s.id === app.service_id);
+            const dateSlot = dateSlots.find((d) => d.id === app.date_slot_id);
+            const timeSlot = timeSlots.find((t) => t.id === app.time_slot_id);
+            appointmentsHtml += `
+                    <div class="appointment-row">
+                        <div><strong>${escapeHtml(service?.name || "Услуга")}</strong></div>
+                        <div>${service?.price.toLocaleString()} руб.</div>
+                        <div>${dateSlot?.the_date} в ${timeSlot?.time}</div>
+                    </div>
+                `;
+          });
+          appointmentsHtml += `</div>`;
+        }
+
+        const html = `
+            <div class="beauty-reg-form" style="max-width: 900px;">
+                <h3>Личный кабинет</h3>
+                <p><strong>Имя:</strong> ${escapeHtml(user.name)}</p>
+                <p><strong>Телефон:</strong> ${escapeHtml(user.phone)}</p>
+                <p><strong>Email:</strong> ${escapeHtml(user.email)}</p>
+                ${user.role === 1 ? `<div class="form-success-message"><strong>Вы администратор!</strong> <a href="admin.html" class="beauty-link">Перейти в панель управления</a></div>` : ""}
+                <hr>
+                <h4>Мои записи</h4>
+                ${appointmentsHtml}
+                <div style="margin-top:20px; display:flex; gap:12px; flex-wrap:wrap;">
+                    <a href="service.html" class="beauty-btn-secondary">Посмотреть услуги</a>
+                    <a href="appointment.html" class="beauty-btn-secondary">Новая запись</a>
+                    <a href="#" id="logout-from-cab" class="beauty-btn">Выйти</a>
+                </div>
+            </div>
+        `;
+        document.getElementById("cabinet-content").innerHTML = html;
+        document
+          .getElementById("logout-from-cab")
+          ?.addEventListener("click", (e) => {
+            e.preventDefault();
+            logout();
+          });
+      }
+      document.addEventListener("DOMContentLoaded", renderCabinet);
+    </script>
+  </body>
+</html>

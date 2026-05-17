@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Админ-панель - Beauty</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="beauty-container">
+        <ul id="dynamic-menu"></ul>
+      </nav>
+    </header>
+
+    <main class="beauty-section">
+      <div class="beauty-container">
+        <div class="section-heading">
+          <h1>Панель администратора</h1>
+          <p class="small-text">Управление записями, датами и временем</p>
+        </div>
+        <div id="admin-message"></div>
+
+        <section class="admin-block">
+          <h2>Все записи</h2>
+          <div id="appointments-table"></div>
+        </section>
+
+        <section class="admin-block">
+          <h2>Добавить дату и время</h2>
+          <form id="addSlotForm">
+            <div class="mb-3">
+              <label class="form-label">Дата</label>
+              <input
+                type="date"
+                name="slot_date"
+                class="beauty-input"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Время</label>
+              <input
+                type="time"
+                name="slot_time"
+                class="beauty-input"
+                required
+              />
+            </div>
+            <button type="submit" class="beauty-btn">Добавить</button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <a href="appointment.html" class="online-booking-btn">Онлайн запись</a>
+    <footer class="beauty-footer">
+      <p>Салон красоты Beauty</p>
+    </footer>
+
+    <script src="js/common.js"></script>
+    <script>
+      function isAdmin() {
+        const user = getCurrentUser();
+        if (!user || user.role !== 1) {
+          alert("Доступ запрещён");
+          window.location.href = "index.html";
+          return false;
+        }
+        return true;
+      }
+
+      function renderAppointments() {
+        const appointments = getAppointments();
+        const services = getServices();
+        const users = getUsers();
+        const dateSlots = getDateSlots();
+        const timeSlots = getTimeSlots();
+
+        if (appointments.length === 0) {
+          document.getElementById("appointments-table").innerHTML =
+            "<p class='small-text'>Записей пока нет.</p>";
+          return;
+        }
+
+        let html = `<div class="admin-table"><div class="admin-table-row admin-table-head">
+            <div>Клиент</div><div>Телефон</div><div>Услуга</div><div>Цена</div><div>Дата</div><div>Время</div><div>Комментарий</div><div>Действие</div>
+        </div>`;
+
+        appointments.forEach((app) => {
+          const client = users.find((u) => u.id === app.client_id);
+          const service = services.find((s) => s.id === app.service_id);
+          const dateSlot = dateSlots.find((d) => d.id === app.date_slot_id);
+          const timeSlot = timeSlots.find((t) => t.id === app.time_slot_id);
+          html += `<div class="admin-table-row">
+                <div>${escapeHtml(client?.name || "—")}</div>
+                <div>${escapeHtml(client?.phone || "—")}</div>
+                <div>${escapeHtml(service?.name || "—")}</div>
+                <div>${service?.price.toLocaleString() || "0"} руб.</div>
+                <div>${dateSlot?.the_date || "—"}</div>
+                <div>${timeSlot?.time || "—"}</div>
+                <div>—</div>
+                <div><button class="admin-delete-btn" data-id="${app.id}">Удалить</button></div>
+            </div>`;
+        });
+        html += `</div>`;
+        document.getElementById("appointments-table").innerHTML = html;
+        document.querySelectorAll(".admin-delete-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            if (confirm("Удалить запись?")) {
+              const id = parseInt(btn.dataset.id);
+              let apps = getAppointments();
+              apps = apps.filter((a) => a.id !== id);
+              saveAppointments(apps);
+              renderAppointments();
+              document.getElementById("admin-message").innerHTML =
+                `<div class="form-success-message">Запись удалена.</div>`;
+              setTimeout(
+                () => (document.getElementById("admin-message").innerHTML = ""),
+                2000,
+              );
+            }
+          });
+        });
+      }
+
+      function addDateSlot(date, time) {
+        let dateSlots = getDateSlots();
+        let timeSlots = getTimeSlots();
+        let dateExists = dateSlots.find((d) => d.the_date === date);
+        let dateId;
+        if (!dateExists) {
+          let nextId = parseInt(localStorage.getItem("beauty_next_date_id"));
+          dateId = nextId;
+          dateSlots.push({ id: dateId, the_date: date });
+          localStorage.setItem("beauty_date_slots", JSON.stringify(dateSlots));
+          localStorage.setItem("beauty_next_date_id", (nextId + 1).toString());
+        } else {
+          dateId = dateExists.id;
+        }
+        let timeExists = timeSlots.find((t) => t.time === time);
+        if (!timeExists) {
+          let nextId = parseInt(localStorage.getItem("beauty_next_time_id"));
+          timeSlots.push({ id: nextId, time: time });
+          localStorage.setItem("beauty_time_slots", JSON.stringify(timeSlots));
+          localStorage.setItem("beauty_next_time_id", (nextId + 1).toString());
+        }
+        document.getElementById("admin-message").innerHTML =
+          `<div class="form-success-message">Дата и время добавлены.</div>`;
+        setTimeout(
+          () => (document.getElementById("admin-message").innerHTML = ""),
+          2000,
+        );
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        if (!isAdmin()) return;
+        renderAppointments();
+        document
+          .getElementById("addSlotForm")
+          .addEventListener("submit", (e) => {
+            e.preventDefault();
+            const date = e.target.slot_date.value;
+            const time = e.target.slot_time.value;
+            if (date && time) addDateSlot(date, time);
+            e.target.reset();
+          });
+      });
+    </script>
+  </body>
+</html>

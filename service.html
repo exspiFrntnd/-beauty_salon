@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Услуги - Beauty</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="beauty-container">
+        <ul id="dynamic-menu"></ul>
+      </nav>
+    </header>
+
+    <main class="beauty-section">
+      <div class="beauty-container">
+        <div class="section-heading">
+          <h1>Услуги салона</h1>
+          <p class="small-text">Выберите категорию</p>
+        </div>
+        <div id="classification-filters" class="classification-filter"></div>
+        <div id="services-list" class="service-cards-grid"></div>
+      </div>
+    </main>
+
+    <a href="appointment.html" class="online-booking-btn">Онлайн запись</a>
+    <footer class="beauty-footer">
+      <p>Салон красоты Beauty</p>
+    </footer>
+
+    <script src="js/common.js"></script>
+    <script>
+      function renderFiltersAndServices() {
+        const urlParams = new URLSearchParams(window.location.search);
+        let selectedClass = parseInt(urlParams.get("class")) || 0;
+        const classifications = JSON.parse(
+          localStorage.getItem("beauty_classifications"),
+        );
+        const filtersDiv = document.getElementById("classification-filters");
+        filtersDiv.innerHTML =
+          `<a href="service.html" class="filter-chip ${selectedClass === 0 ? "active" : ""}">Все</a>` +
+          classifications
+            .map(
+              (c) =>
+                `<a href="service.html?class=${c.id}" class="filter-chip ${selectedClass === c.id ? "active" : ""}">${escapeHtml(c.name)}</a>`,
+            )
+            .join("");
+
+        let services = JSON.parse(localStorage.getItem("beauty_services"));
+        if (selectedClass !== 0)
+          services = services.filter(
+            (s) => s.classification_id === selectedClass,
+          );
+        const container = document.getElementById("services-list");
+        if (services.length === 0) {
+          container.innerHTML = "<p>Услуги не найдены</p>";
+          return;
+        }
+        container.innerHTML = services
+          .map(
+            (s) => `
+            <div class="service-card-small">
+                <div><h3>${escapeHtml(s.name)}</h3><div class="service-price">${s.price.toLocaleString()} руб.</div></div>
+                <a href="appointment.html?service_id=${s.id}" class="beauty-btn-secondary">Записаться</a>
+            </div>
+        `,
+          )
+          .join("");
+      }
+      document.addEventListener("DOMContentLoaded", renderFiltersAndServices);
+    </script>
+  </body>
+</html>

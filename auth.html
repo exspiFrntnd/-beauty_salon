@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Вход - Beauty</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="beauty-container">
+        <ul id="dynamic-menu"></ul>
+      </nav>
+    </header>
+
+    <div class="container-auth">
+      <form class="beauty-reg-form" id="loginForm">
+        <h3>Вход в систему</h3>
+        <div
+          id="login-error"
+          class="form-error-message"
+          style="display: none"
+        ></div>
+        <div class="mb-3">
+          <label class="form-label">Номер телефона</label>
+          <input
+            type="text"
+            name="phone"
+            class="beauty-input"
+            placeholder="+7 999 123-45-67"
+            required
+          />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Пароль</label>
+          <input
+            type="password"
+            name="password"
+            class="beauty-input"
+            required
+          />
+        </div>
+        <button type="submit" class="beauty-btn">Войти</button>
+        <div class="auth-bottom-link">
+          <span class="small-text">Нет аккаунта?</span><br />
+          <a href="registration.html" class="beauty-link">Зарегистрироваться</a>
+        </div>
+      </form>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script>
+      document.getElementById("loginForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const phone = e.target.phone.value.trim();
+        const password = e.target.password.value;
+        const users = getUsers();
+        const user = users.find((u) => u.phone === phone);
+        if (!user || user.password !== password) {
+          const errDiv = document.getElementById("login-error");
+          errDiv.textContent = "Неверный телефон или пароль";
+          errDiv.style.display = "block";
+          return;
+        }
+        setCurrentUser({
+          id: user.id,
+          name: user.name,
+          phone: user.phone,
+          email: user.email,
+          role: user.role,
+        });
+        if (user.role === 1) window.location.href = "admin.html";
+        else window.location.href = "personal_cabinet.html";
+      });
+    </script>
+  </body>
+</html>
